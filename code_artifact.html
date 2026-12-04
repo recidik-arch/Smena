@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="ru" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Смена — График Рабочих Смен</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="h-full text-slate-800 flex flex-col justify-between">
+
+    <!-- Notification Toast Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- AUTH SECTION (Show when logged out) -->
+    <div id="auth-section" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900">
+        <div class="bg-white/95 backdrop-filter backdrop-blur-xl p-8 rounded-3xl shadow-2xl w-full max-w-md border border-white/20">
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-indigo-600 text-white text-2xl font-bold shadow-lg shadow-indigo-500/30 mb-3">
+                    <i class="fa-solid fa-calendar-check"></i>
+                </div>
+                <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Смена</h1>
+                <p class="text-slate-500 text-sm mt-1">График дежурств и рабочих смен</p>
+            </div>
+
+            <!-- Auth Tabs -->
+            <div class="flex bg-slate-100 p-1 rounded-xl mb-6 text-sm font-medium">
+                <button id="tab-login-btn" onclick="switchAuthTab('login')" class="flex-1 py-2.5 rounded-lg text-slate-800 transition shadow-sm bg-white font-semibold">Вход</button>
+                <button id="tab-register-btn" onclick="switchAuthTab('register')" class="flex-1 py-2.5 rounded-lg text-slate-500 hover:text-slate-800 transition font-medium">Регистрация</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Имя пользователя</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                            <i class="fa-solid fa-user"></i>
+                        </span>
+                        <input type="text" id="login-name" required class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition text-slate-800 font-medium" placeholder="Введите имя">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Пароль</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                            <i class="fa-solid fa-lock"></i>
+                        </span>
+                        <input type="password" id="login-password" required class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition text-slate-800 font-medium" placeholder="••••••••">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-200 transition transform active:scale-95">
+                    Войти в аккаунт
+                </button>
+            </form>
+
+            <!-- Register Form -->
+            <form id="register-form" onsubmit="handleRegister(event)" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Ваше Имя</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                            <i class="fa-solid fa-id-card"></i>
+                        </span>
+                        <input type="text" id="reg-name" required class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition text-slate-800 font-medium" placeholder="Например: Иван">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Пароль</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                            <i class="fa-solid fa-lock"></i>
+                        </span>
+                        <input type="password" id="reg-password" required class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition text-slate-800 font-medium" placeholder="Придумайте пароль">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-200 transition transform active:scale-95">
+                    Создать аккаунт
+                </button>
+            </form>
+
+            <!-- Quick Demo Button -->
+            <div class="mt-8 pt-6 border-t border-slate-100 text-center">
+                <button onclick="loadDemoData()" class="w-full py-2 px-3 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles text-amber-600"></i> Сбросить и заполнить демо-данными (Иван, Анна, Пётр)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APPLICATION SECTION (Show when logged in) -->
+    <div id="app-section" class="hidden flex-col min-h-screen">
+        
+        <!-- Header / Navbar -->
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-md shadow-indigo-100">
+                        <i class="fa-solid fa-calendar-check"></i>
+                    </div>
+                    <div>
+                        <span class="text-xl font-extrabold text-slate-900 tracking-tight">Смена</span>
+                    </div>
+                </div>
+
+                <!-- Account Switcher & User Profile -->
+                <div class="flex items-center space-x-3">
+                    <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs">
+                        <span class="text-slate-500 font-semibold px-2 hidden sm:inline"><i class="fa-solid fa-users mr-1"></i> Активный профиль:</span>
+                        <select id="user-switcher-select" onchange="switchUserDirectly(this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                        </select>
+                    </div>
+
+                    <button onclick="handleLogout()" title="Выйти" class="p-2 text-slate-400 hover:text-red-600 rounded-xl hover:bg-red-50 transition">
+                        <i class="fa-solid fa-right-from-bracket text-lg"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full">
+            
+            <!-- Controls Bar -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                
+                <!-- Date Navigation -->
+                <div class="flex items-center space-x-3">
+                    <button onclick="navigatePeriod(-1)" class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+                    <button onclick="goToToday()" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 transition">
+                        Сегодня
+                    </button>
+                    <button onclick="navigatePeriod(1)" class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                    <h2 id="period-title" class="text-xl font-extrabold text-slate-800 ml-2">Месяц Год</h2>
+                </div>
+
+                <!-- Legend & View Switcher -->
+                <div class="flex flex-wrap items-center gap-4">
+                    <!-- Legend -->
+                    <div class="flex items-center space-x-3 text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                        <div class="flex items-center"><span class="w-3 h-3 rounded-full bg-white border border-slate-300 mr-1.5"></span>Свободно</div>
+                        <div class="flex items-center"><span class="w-3 h-3 rounded-full bg-emerald-500 mr-1.5"></span>Моя смена</div>
+                        <div class="flex items-center"><span class="w-3 h-3 rounded-full bg-amber-500 mr-1.5"></span>Занято другим</div>
+                    </div>
+
+                    <!-- View Switcher -->
+                    <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
+                        <button id="view-month-btn" onclick="switchView('month')" class="px-3.5 py-1.5 rounded-lg bg-white text-indigo-600 shadow-sm">Месяц</button>
+                        <button id="view-week-btn" onclick="switchView('week')" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">Неделя</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Calendar Wrapper -->
+            <div id="calendar-wrapper" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mb-8">
+                <!-- Content generated via JS -->
+            </div>
+
+            <!-- Summary Stats -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-gradient-to-br from-indigo-600 to-indigo-700 text-white rounded-2xl p-6 shadow-md flex items-center justify-between">
+                    <div>
+                        <p class="text-indigo-100 text-xs font-semibold uppercase tracking-wider">Ваши смены в текущем периоде</p>
+                        <h3 id="stat-month-count" class="text-4xl font-extrabold mt-1">0</h3>
+                    </div>
+                    <div class="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center text-2xl backdrop-blur-sm">
+                        <i class="fa-solid fa-user-clock"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm md:col-span-2">
+                    <h3 class="text-base font-bold text-slate-800 mb-3 flex items-center">
+                        <i class="fa-solid fa-list-check text-indigo-600 mr-2"></i> Ваши ближайшие забронированные смены
+                    </h3>
+                    <div id="my-shifts-list" class="flex flex-wrap gap-2 text-sm">
+                        <span class="text-slate-400 text-xs italic">У вас пока нет забронированных смен.</span>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-white border-t border-slate-200 py-4 mt-auto">
+            <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-400">
+                &copy; <span id="year"></span> Смена — График дежурств. Одностраничное приложение для GitHub Pages.
+            </div>
+        </footer>
+    </div>
+
+    <!-- Application Script -->
+    <script>
+        // --- CENTRALIZED LOCALSTORAGE KEYS ---
+        const KEYS = {
+            USERS: 'smena_users',
+            SHIFTS: 'smena_shifts',
+            CURRENT_USER: 'smena_current_user'
+        };
+
+        // Standard Store Methods
+        function getUsers() {
+            return JSON.parse(localStorage.getItem(KEYS.USERS)) || [];
+        }
+        function saveUsers(users) {
+            localStorage.setItem(KEYS.USERS, JSON.stringify(users));
+        }
+
+        function getShifts() {
+            return JSON.parse(localStorage.getItem(KEYS.SHIFTS)) || []; // [{ date: 'YYYY-MM-DD', userId: 1, userName: 'Name' }]
+        }
+        function saveShifts(shifts) {
+            localStorage.setItem(KEYS.SHIFTS, JSON.stringify(shifts));
+        }
+
+        function getCurrentUser() {
+            return JSON.parse(localStorage.getItem(KEYS.CURRENT_USER)) || null;
+        }
+        function saveCurrentUser(user) {
+            localStorage.setItem(KEYS.CURRENT_USER, JSON.stringify(user));
+        }
+
+        // --- APP STATE ---
+        let currentUser = null;
+        let currentDate = new Date();
+        let currentView = 'month';
+
+        const MONTH_NAMES = [
+            'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 
+            'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+        ];
+        const WEEKDAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('year').textContent = new Date().getFullYear();
+            currentUser = getCurrentUser();
+            
+            if (currentUser) {
+                showAppUI();
+            } else {
+                showAuthUI();
+            }
+        });
+
+        // --- AUTH LOGIC ---
+        function switchAuthTab(tab) {
+            const loginForm = document.getElementById('login-form');
+            const regForm = document.getElementById('register-form');
+            const loginBtn = document.getElementById('tab-login-btn');
+            const regBtn = document.getElementById('tab-register-btn');
+
+            if (tab === 'login') {
+                loginForm.classList.remove('hidden');
+                regForm.classList.add('hidden');
+                loginBtn.className = 'flex-1 py-2.5 rounded-lg text-slate-800 transition shadow-sm bg-white font-semibold';
+                regBtn.className = 'flex-1 py-2.5 rounded-lg text-slate-500 hover:text-slate-800 transition font-medium';
+            } else {
+                loginForm.classList.add('hidden');
+                regForm.classList.remove('hidden');
+                regBtn.className = 'flex-1 py-2.5 rounded-lg text-slate-800 transition shadow-sm bg-white font-semibold';
+                loginBtn.className = 'flex-1 py-2.5 rounded-lg text-slate-500 hover:text-slate-800 transition font-medium';
+            }
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('reg-name').value.trim();
+            const passwordInput = document.getElementById('reg-password').value;
+
+            if (!nameInput || !passwordInput) return showToast('Заполните все поля', 'error');
+
+            const users = getUsers();
+            if (users.some(u => u.name.toLowerCase() === nameInput.toLowerCase())) {
+                return showToast('Имя уже занято другом пользователем', 'error');
+            }
+
+            const newUser = { id: Date.now(), name: nameInput, password: passwordInput };
+            users.push(newUser);
+            saveUsers(users);
+
+            currentUser = { id: newUser.id, name: newUser.name };
+            saveCurrentUser(currentUser);
+
+            showToast(`Добро пожаловать, ${newUser.name}!`, 'success');
+            showAppUI();
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('login-name').value.trim();
+            const passwordInput = document.getElementById('login-password').value;
+
+            const users = getUsers();
+            const user = users.find(u => u.name.toLowerCase() === nameInput.toLowerCase() && u.password === passwordInput);
+
+            if (!user) {
+                return showToast('Неверное имя или пароль', 'error');
+            }
+
+            currentUser = { id: user.id, name: user.name };
+            saveCurrentUser(currentUser);
+
+            showToast(`С возвращением, ${user.name}!`, 'success');
+            showAppUI();
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            localStorage.removeItem(KEYS.CURRENT_USER);
+            showAuthUI();
+            showToast('Вы вышли из системы', 'info');
+        }
+
+        function showAuthUI() {
+            document.getElementById('auth-section').classList.remove('hidden');
+            document.getElementById('app-section').classList.add('hidden');
+            document.getElementById('app-section').classList.remove('flex');
+        }
+
+        function showAppUI() {
+            document.getElementById('auth-section').classList.add('hidden');
+            document.getElementById('app-section').classList.remove('hidden');
+            document.getElementById('app-section').classList.add('flex');
+
+            updateUserSwitcherDropdown();
+            renderCalendar();
+        }
+
+        function updateUserSwitcherDropdown() {
+            const select = document.getElementById('user-switcher-select');
+            const users = getUsers();
+            select.innerHTML = '';
+
+            users.forEach(u => {
+                const opt = document.createElement('option');
+                opt.value = u.id;
+                opt.textContent = u.name;
+                if (currentUser && u.id === currentUser.id) {
+                    opt.selected = true;
+                }
+                select.appendChild(opt);
+            });
+        }
+
+        function switchUserDirectly(userId) {
+            const users = getUsers();
+            const target = users.find(u => u.id == userId);
+            if (target) {
+                currentUser = { id: target.id, name: target.name };
+                saveCurrentUser(currentUser);
+                showToast(`Переключено на аккаунт: ${currentUser.name}`, 'info');
+                renderCalendar();
+            }
+        }
+
+        // --- SHIFT CLAIM / UNCLAIM CORE LOGIC ---
+        function toggleShift(dateStr) {
+            if (!currentUser) return;
+
+            const shifts = getShifts();
+            const existingIndex = shifts.findIndex(s => s.date === dateStr);
+
+            if (existingIndex !== -1) {
+                const existingShift = shifts[existingIndex];
+                
+                // If claimed by current user -> CANCEL
+                if (existingShift.userId === currentUser.id) {
+                    shifts.splice(existingIndex, 1);
+                    saveShifts(shifts);
+                    showToast(`Смена на ${formatReadableDate(dateStr)} отменена`, 'info');
+                } else {
+                    // Blocked! Claimed by someone else
+                    showToast(`День забронирован пользователем: ${existingShift.userName}`, 'error');
+                    return;
+                }
+            } else {
+                // Free -> CLAIM FOR CURRENT USER
+                shifts.push({
+                    date: dateStr,
+                    userId: currentUser.id,
+                    userName: currentUser.name
+                });
+                saveShifts(shifts);
+                showToast(`Вы забронировали смену на ${formatReadableDate(dateStr)}`, 'success');
+            }
+
+            renderCalendar();
+        }
+
+        // --- RENDER CALENDAR ---
+        function switchView(view) {
+            currentView = view;
+            const mBtn = document.getElementById('view-month-btn');
+            const wBtn = document.getElementById('view-week-btn');
+
+            if (view === 'month') {
+                mBtn.className = 'px-3.5 py-1.5 rounded-lg bg-white text-indigo-600 shadow-sm';
+                wBtn.className = 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900';
+            } else {
+                wBtn.className = 'px-3.5 py-1.5 rounded-lg bg-white text-indigo-600 shadow-sm';
+                mBtn.className = 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900';
+            }
+            renderCalendar();
+        }
+
+        function navigatePeriod(direction) {
+            if (currentView === 'month') {
+                currentDate.setMonth(currentDate.getMonth() + direction);
+            } else {
+                currentDate.setDate(currentDate.getDate() + (direction * 7));
+            }
+            renderCalendar();
+        }
+
+        function goToToday() {
+            currentDate = new Date();
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            const container = document.getElementById('calendar-wrapper');
+            container.innerHTML = '';
+
+            if (currentView === 'month') {
+                renderMonthView(container);
+            } else {
+                renderWeekView(container);
+            }
+
+            updateMyShiftsSummary();
+        }
+
+        // RENDER MONTH VIEW
+        function renderMonthView(container) {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+
+            document.getElementById('period-title').textContent = `${MONTH_NAMES[month]} ${year}`;
+
+            const grid = document.createElement('div');
+            grid.className = 'w-full border-collapse';
+
+            // Weekday Headers
+            const headerRow = document.createElement('div');
+            headerRow.className = 'grid grid-cols-7 bg-slate-100 border-b border-slate-200 text-center font-bold text-xs text-slate-500 uppercase tracking-wider py-2.5';
+            WEEKDAYS_SHORT.forEach(day => {
+                const col = document.createElement('div');
+                col.textContent = day;
+                headerRow.appendChild(col);
+            });
+            grid.appendChild(headerRow);
+
+            // Month Days Grid
+            const daysGrid = document.createElement('div');
+            daysGrid.className = 'grid grid-cols-7 bg-slate-200 gap-[1px]';
+
+            const firstDay = new Date(year, month, 1);
+            let startingDay = firstDay.getDay() - 1; 
+            if (startingDay === -1) startingDay = 6; // Sunday fix
+
+            const prevMonthLastDate = new Date(year, month, 0).getDate();
+            const currentMonthLastDate = new Date(year, month + 1, 0).getDate();
+            const todayStr = formatDate(new Date());
+
+            // 1. Prev month padding days
+            for (let i = startingDay - 1; i >= 0; i--) {
+                const d = new Date(year, month - 1, prevMonthLastDate - i);
+                daysGrid.appendChild(createDayCell(d, true, todayStr));
+            }
+
+            // 2. Current Month Days
+            for (let day = 1; day <= currentMonthLastDate; day++) {
+                const d = new Date(year, month, day);
+                daysGrid.appendChild(createDayCell(d, false, todayStr));
+            }
+
+            // 3. Next month padding days
+            const totalCells = daysGrid.children.length;
+            const remainingCells = (42 - totalCells) % 7; 
+            for (let day = 1; day <= remainingCells; day++) {
+                const d = new Date(year, month + 1, day);
+                daysGrid.appendChild(createDayCell(d, true, todayStr));
+            }
+
+            grid.appendChild(daysGrid);
+            container.appendChild(grid);
+        }
+
+        // RENDER WEEK VIEW
+        function renderWeekView(container) {
+            const startOfWeek = getMonday(new Date(currentDate));
+            const endOfWeek = new Date(startOfWeek);
+            endOfWeek.setDate(endOfWeek.getDate() + 6);
+
+            const startMonth = MONTH_NAMES[startOfWeek.getMonth()];
+            const endMonth = MONTH_NAMES[endOfWeek.getMonth()];
+            const titleText = startOfWeek.getMonth() === endOfWeek.getMonth() 
+                ? `${startOfWeek.getDate()} - ${endOfWeek.getDate()} ${startMonth} ${startOfWeek.getFullYear()}`
+                : `${startOfWeek.getDate()} ${startMonth} - ${endOfWeek.getDate()} ${endMonth} ${endOfWeek.getFullYear()}`;
+            
+            document.getElementById('period-title').textContent = titleText;
+
+            const weekContainer = document.createElement('div');
+            weekContainer.className = 'grid grid-cols-1 md:grid-cols-7 divide-y md:divide-y-0 md:divide-x divide-slate-200 bg-white';
+
+            const todayStr = formatDate(new Date());
+            const shifts = getShifts();
+
+            for (let i = 0; i < 7; i++) {
+                const dayDate = new Date(startOfWeek);
+                dayDate.setDate(dayDate.getDate() + i);
+                const dateStr = formatDate(dayDate);
+
+                const isToday = dateStr === todayStr;
+                const shift = shifts.find(s => s.date === dateStr);
+                const isMyShift = shift && shift.userId === currentUser.id;
+
+                const dayCard = document.createElement('div');
+                
+                let cardBgClass = 'bg-white';
+                if (shift) {
+                    cardBgClass = isMyShift ? 'bg-emerald-50/70' : 'bg-amber-50/70';
+                } else if (isToday) {
+                    cardBgClass = 'bg-indigo-50/30';
+                }
+
+                dayCard.className = `p-4 flex flex-col justify-between min-h-[200px] transition ${cardBgClass}`;
+
+                dayCard.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-extrabold uppercase ${isToday ? 'text-indigo-600' : 'text-slate-400'}">${WEEKDAYS_SHORT[i]}</span>
+                            <span class="text-sm font-black ${isToday ? 'bg-indigo-600 text-white w-7 h-7 rounded-full flex items-center justify-center shadow-sm' : 'text-slate-700'}">${dayDate.getDate()}</span>
+                        </div>
+                        
+                        <div class="mt-2">
+                            ${shift ? `
+                                <div class="p-3 rounded-xl border ${isMyShift ? 'bg-emerald-100 border-emerald-300 text-emerald-950' : 'bg-amber-100 border-amber-300 text-amber-950'} shadow-sm">
+                                    <div class="flex items-center space-x-1.5 text-xs font-bold">
+                                        <i class="fa-solid ${isMyShift ? 'fa-user-check text-emerald-700' : 'fa-lock text-amber-700'}"></i>
+                                        <span class="truncate">${isMyShift ? 'Вы забронировали' : 'Занято: ' + shift.userName}</span>
+                                    </div>
+                                    <div class="text-[11px] font-medium mt-1 opacity-80">
+                                        ${isMyShift ? 'Ваша рабочая смена' : 'Смену закрепил(а) ' + shift.userName}
+                                    </div>
+                                </div>
+                            ` : `
+                                <div class="p-3 rounded-xl border border-dashed border-slate-300 bg-white/60 text-slate-400 text-xs text-center font-medium">
+                                    <i class="fa-regular fa-calendar-plus mr-1"></i>Свободный день
+                                </div>
+                            `}
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        ${!shift ? `
+                            <button onclick="toggleShift('${dateStr}')" class="w-full py-2.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+                                <i class="fa-solid fa-plus mr-1"></i>Взять смену
+                            </button>
+                        ` : isMyShift ? `
+                            <button onclick="toggleShift('${dateStr}')" class="w-full py-2.5 px-3 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-bold rounded-xl transition">
+                                <i class="fa-solid fa-trash-can mr-1"></i>Отменить
+                            </button>
+                        ` : `
+                            <button disabled class="w-full py-2.5 px-3 bg-slate-200 text-slate-400 text-xs font-bold rounded-xl cursor-not-allowed border border-slate-300 flex items-center justify-center">
+                                <i class="fa-solid fa-ban mr-1"></i>Занято
+                            </button>
+                        `}
+                    </div>
+                `;
+
+                weekContainer.appendChild(dayCard);
+            }
+
+            container.appendChild(weekContainer);
+        }
+
+        // CREATE CELL FOR MONTH VIEW
+        function createDayCell(dateObj, isOtherMonth, todayStr) {
+            const dateStr = formatDate(dateObj);
+            const isToday = dateStr === todayStr;
+            const shifts = getShifts();
+            const shift = shifts.find(s => s.date === dateStr);
+            const isMyShift = shift && shift.userId === currentUser.id;
+
+            const cell = document.createElement('div');
+            
+            let cellBgClass = 'bg-white';
+            if (shift) {
+                cellBgClass = isMyShift ? 'bg-emerald-50/80' : 'bg-amber-50/90';
+            } else if (isOtherMonth) {
+                cellBgClass = 'bg-slate-50/40 opacity-40';
+            }
+
+            cell.className = `min-h-[110px] p-2 flex flex-col justify-between transition relative ${cellBgClass}`;
+
+            let headerHTML = `
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-bold ${isToday ? 'bg-indigo-600 text-white w-6 h-6 rounded-full flex items-center justify-center shadow-sm' : isOtherMonth ? 'text-slate-400' : 'text-slate-700'}">
+                        ${dateObj.getDate()}
+                    </span>
+                    ${isToday ? '<span class="text-[10px] text-indigo-600 font-extrabold uppercase">Сегодня</span>' : ''}
+                </div>
+            `;
+
+            let bodyHTML = '';
+            if (shift) {
+                if (isMyShift) {
+                    bodyHTML = `
+                        <div class="mt-1 p-2 bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-sm flex items-center justify-between">
+                            <span class="truncate"><i class="fa-solid fa-check mr-1"></i>Моя смена</span>
+                            ${!isOtherMonth ? `<button onclick="toggleShift('${dateStr}')" title="Отменить" class="hover:text-red-200 text-white p-0.5 ml-1"><i class="fa-solid fa-xmark text-sm"></i></button>` : ''}
+                        </div>
+                    `;
+                } else {
+                    bodyHTML = `
+                        <div class="mt-1 p-2 bg-amber-100 border border-amber-300 text-amber-950 rounded-xl text-xs font-bold shadow-sm" title="Занято пользователем: ${shift.userName}">
+                            <div class="flex items-center space-x-1">
+                                <i class="fa-solid fa-lock text-amber-700 text-[11px]"></i>
+                                <span class="truncate">Занято: ${shift.userName}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            } else if (!isOtherMonth) {
+                bodyHTML = `
+                    <button onclick="toggleShift('${dateStr}')" class="mt-1 w-full py-1.5 px-2 border border-dashed border-slate-300 hover:border-indigo-500 hover:bg-indigo-50 hover:text-indigo-700 text-slate-500 rounded-xl text-xs font-semibold transition flex items-center justify-center">
+                        <i class="fa-solid fa-plus text-[10px] mr-1"></i>Занять
+                    </button>
+                `;
+            }
+
+            cell.innerHTML = headerHTML + bodyHTML;
+            return cell;
+        }
+
+        // --- STATS & SUMMARY ---
+        function updateMyShiftsSummary() {
+            const shifts = getShifts();
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+
+            const myShifts = shifts.filter(s => {
+                const [sy, sm] = s.date.split('-').map(Number);
+                return s.userId === currentUser.id && sy === year && (sm - 1) === month;
+            });
+
+            document.getElementById('stat-month-count').textContent = myShifts.length;
+
+            const listContainer = document.getElementById('my-shifts-list');
+            listContainer.innerHTML = '';
+
+            const allMyShifts = shifts.filter(s => s.userId === currentUser.id)
+                .sort((a, b) => a.date.localeCompare(b.date));
+
+            if (allMyShifts.length === 0) {
+                listContainer.innerHTML = '<span class="text-slate-400 text-xs italic">У вас пока нет забронированных смен.</span>';
+            } else {
+                allMyShifts.forEach(s => {
+                    const tag = document.createElement('div');
+                    tag.className = 'inline-flex items-center bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold px-3 py-1.5 rounded-xl gap-2 shadow-sm';
+                    tag.innerHTML = `
+                        <span><i class="fa-regular fa-calendar-check mr-1 text-emerald-600"></i>${formatReadableDate(s.date)}</span>
+                        <button onclick="toggleShift('${s.date}')" class="hover:text-red-600 text-emerald-600 transition"><i class="fa-solid fa-xmark"></i></button>
+                    `;
+                    listContainer.appendChild(tag);
+                });
+            }
+        }
+
+        // --- DEMO DATA GENERATOR ---
+        function loadDemoData() {
+            const demoUsers = [
+                { id: 101, name: 'Иван', password: '123' },
+                { id: 102, name: 'Анна', password: '123' },
+                { id: 103, name: 'Пётр', password: '123' }
+            ];
+
+            saveUsers(demoUsers);
+
+            const year = currentDate.getFullYear();
+            const monthStr = String(currentDate.getMonth() + 1).padStart(2, '0');
+
+            const demoShifts = [
+                { date: `${year}-${monthStr}-03`, userId: 101, userName: 'Иван' },
+                { date: `${year}-${monthStr}-06`, userId: 102, userName: 'Анна' },
+                { date: `${year}-${monthStr}-10`, userId: 103, userName: 'Пётр' },
+                { date: `${year}-${monthStr}-14`, userId: 101, userName: 'Иван' },
+                { date: `${year}-${monthStr}-18`, userId: 102, userName: 'Анна' },
+                { date: `${year}-${monthStr}-22`, userId: 103, userName: 'Пётр' }
+            ];
+
+            saveShifts(demoShifts);
+
+            currentUser = { id: 101, name: 'Иван' };
+            saveCurrentUser(currentUser);
+
+            showToast('База данных пересоздана! Авторизован Иван.', 'success');
+            showAppUI();
+        }
+
+        // --- UTILS ---
+        function formatDate(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatReadableDate(dateStr) {
+            const [y, m, d] = dateStr.split('-');
+            const monthName = MONTH_NAMES[parseInt(m, 10) - 1];
+            return `${parseInt(d, 10)} ${monthName}`;
+        }
+
+        function getMonday(d) {
+            const date = new Date(d);
+            const day = date.getDay();
+            const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+            return new Date(date.setDate(diff));
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            let bgColor = 'bg-slate-900 text-white';
+            let icon = 'fa-info-circle';
+
+            if (type === 'success') {
+                bgColor = 'bg-emerald-600 text-white';
+                icon = 'fa-circle-check';
+            } else if (type === 'error') {
+                bgColor = 'bg-rose-600 text-white';
+                icon = 'fa-circle-exclamation';
+            }
+
+            toast.className = `${bgColor} px-4 py-3 rounded-xl shadow-xl font-bold text-xs flex items-center space-x-2 transition transform translate-y-2 opacity-0 pointer-events-auto`;
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i> <span>${message}</span>`;
+
+            container.appendChild(toast);
+
+            setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
